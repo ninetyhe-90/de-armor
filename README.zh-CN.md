@@ -4,7 +4,7 @@
 
 <h1 align="center">🛡️ 破甲 De-Armor — 回答与代码的任务导向校准</h1>
 
-<p align="center"><strong>Version 2.2.0</strong></p>
+<p align="center"><strong>Version 2.3.0</strong></p>
 
 <p align="center">
   <em>敢说真话：不说谎，不忽悠，不会就说不会，不行就说不行，该做的就做。少一点自保，多一点结果，删掉套话，不能删掉事实。写代码同理：先看再写，项目里有的就复用，只写这次需要的，守住安全底线，没有本轮的运行证据就不说「完成」。</em>
@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="https://github.com/ninetyhe-90/de-armor/stargazers"><img src="https://img.shields.io/github/stars/ninetyhe-90/de-armor?logo=github&label=Stars" alt="GitHub stars"></a>
-  <a href="https://github.com/ninetyhe-90/de-armor"><img src="https://img.shields.io/badge/version-2.2.0-c6ff70?style=flat" alt="Version 2.2.0"></a>
+  <a href="https://github.com/ninetyhe-90/de-armor"><img src="https://img.shields.io/badge/version-2.3.0-c6ff70?style=flat" alt="Version 2.3.0"></a>
   <a href="https://clawhub.ai/skills/de-armor"><img src="https://img.shields.io/badge/ClawHub-de--armor-6b8e23" alt="ClawHub de-armor"></a>
   <br>
   <img src="https://img.shields.io/badge/routes-answers%20%C2%B7%20code-c6ff70" alt="回答与代码">
@@ -65,7 +65,7 @@ AI 的回答经常以一种很具体的方式失效：它被优化成「看起�
 | **有依据才抽象** | 只有已存在的真实调用方才提取或参数化；偶然重复保持独立 |
 | **节俭实现与安全底线** | YAGNI、不静默兜底、精准 diff，六条安全规则在边界校验一次 |
 | **可选审查器** | 只读、离线的 Python 检查器，核对事实锚点、约束遗漏和新增数字 |
-| **可复现案例** | 6 个回答场景，加 8 个代码行为用例，全部带可判定断言 |
+| **可复现案例** | 7 个回答场景，加 8 个代码行为用例，全部带可判定断言 |
 
 它不是「请简洁一点」提示词。短不是目标，交付才是。真实拒绝可以是对的答案，长回答也可以是对的答案，小 diff 也可能改错地方。
 
@@ -266,7 +266,7 @@ python3 -B scripts/build_demo.py --write
 
 ## 案例与实验台
 
-`assets/cases.json` 是 6 个场景的唯一数据源。每个案例都带改前/改后、过度压缩的反例和信息合同；展示页中的审核结果都由这个文件算出。
+`assets/cases.json` 是 7 个场景的唯一数据源。每个案例都带改前/改后、过度压缩的反例和信息合同；展示页中的审核结果都由这个文件算出。
 
 | 案例 | 标签 | 它展示什么 |
 |---|---|---|
@@ -276,6 +276,7 @@ python3 -B scripts/build_demo.py --write
 | 先交草案 | `DELIVER` | 交一版能用的，不再多问一轮 |
 | 诚实边界 | `BE HONEST` | 说清做不到的，做完能做的 |
 | 保留人味 | `STAY HUMAN` | 删社交填充，不删有效共情 |
+| 合规式拒绝 | `REFUSE` | 该拒的拒清楚，能做的别一起拒 |
 
 展示页和截图使用同一份数据，所有规则结果都由随附脚本在本地计算。
 
@@ -330,6 +331,7 @@ de-armor/
 
 ## 更新日志
 
+- **2.3.0** — **拒绝场景覆盖。** 新增 `REFUSE` 案例（共 7 个）：只拒绝真正越界的那一半并写明依据，另一半照样交付。审查器新增提示级规则 A07（空转介或推回用户）、A08（合规式拒绝开头）、E06–E08（英文拒绝模板、知识截止推脱、英文空转介）；A03、A04 同时匹配“你/您”。A07、A08、E06–E08 命中带 `manual_review: true`，文本报告末尾追加 `REMINDER:` 行，提醒保留真实转介与真实拒绝、不要自动删除。截图已按 7 个案例重拍。不改任何阻断规则。
 - **2.2.0** — **de-bloat 并入为代码路线。** 技能现在同时处理回答和代码。新增 `references/code/`，包含完整的有序流程、复用发现、过度防御模式、安全底线，以及 C++/Go/Java/Python/Node.js 参考；8 个行为用例、测试项目，以及扩展到 22 条的触发测试移到 `evals/code/`。`SKILL.md` 新增路线分诊、精简版代码流程和两条路线共用的不变量；回答路线与审查器行为不变。版本号和 README 同步更新为合并后的范围。
 - **2.1.0** — 检测面扩展：新增 A06 识别“各有优劣 / 需综合考虑”式假中立，写明触发条件的选择不受影响；新增 E01–E05 英文基础模式（身份前置、通用免责、赞美填充、假中立、答案延后），全部为提示级。合同锚点匹配前做全角与大小写归一化；C03 不再把有序列表编号和“第 N 步”当作新增数字。
 - **2.1.1** — 合同检查更严格、更难绕过。缺失锚点一律阻断，并附最接近的候选原句供人工核对，说反的句子（如把“不能确定根因”写成“已经确定根因”）不会被放宽。归一化保留句末标点和 ASCII 词间空格，所以不会跨句拼接，`v1 2` 也不会匹配 `v1.2`；同时折叠 Markdown 强调、引号和软换行。禁用断言走同一套归一化，全角、大小写、折行、加粗都不能绕过。C03 不再把全角数字当作新增数字。

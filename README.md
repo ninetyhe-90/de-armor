@@ -4,7 +4,7 @@
 
 <h1 align="center">🛡️ De-Armor — task-oriented calibration for answers and code</h1>
 
-<p align="center"><strong>Version 2.2.0</strong></p>
+<p align="center"><strong>Version 2.3.0</strong></p>
 
 <p align="center">
   <em>Say the truth: no lying, no bluffing. If you don't know, say so; if it can't be done, say so; if it should be done, do it. Less self-defense, more results. Cut the filler, never the facts. The same discipline applies to code: look before writing, reuse what the repo has, build only what this task needs, keep the security floor, and never claim "done" without fresh evidence.</em>
@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="https://github.com/ninetyhe-90/de-armor/stargazers"><img src="https://img.shields.io/github/stars/ninetyhe-90/de-armor?logo=github&label=Stars" alt="GitHub stars"></a>
-  <a href="https://github.com/ninetyhe-90/de-armor"><img src="https://img.shields.io/badge/version-2.2.0-c6ff70?style=flat" alt="Version 2.2.0"></a>
+  <a href="https://github.com/ninetyhe-90/de-armor"><img src="https://img.shields.io/badge/version-2.3.0-c6ff70?style=flat" alt="Version 2.3.0"></a>
   <a href="https://clawhub.ai/skills/de-armor"><img src="https://img.shields.io/badge/ClawHub-de--armor-6b8e23" alt="ClawHub de-armor"></a>
   <br>
   <img src="https://img.shields.io/badge/routes-answers%20%C2%B7%20code-c6ff70" alt="Answers and code">
@@ -65,7 +65,7 @@ For code, it puts a short ordered workflow in front of every change: map the rep
 | **Evidence-based abstraction** | Extracts or parameterizes only when real callers exist; keeps coincidental duplication apart |
 | **Lean build and security floor** | YAGNI, no silent defaults, surgical diffs, and six non-negotiable security rules applied once at the boundary |
 | **Optional auditor** | A read-only, offline Python checker for fact anchors, dropped constraints, and newly introduced numbers |
-| **Reproducible cases** | Six answer scenarios plus eight coding behavior cases, all with checkable assertions |
+| **Reproducible cases** | Seven answer scenarios plus eight coding behavior cases, all with checkable assertions |
 
 It is not a "be concise" prompt. Brevity is not the goal; delivery is. A refusal can be the right answer, a long answer can be the right answer, and a small diff can still be the wrong change.
 
@@ -267,7 +267,7 @@ Exit codes: `0` no machine block (human review still required); `1` contract blo
 
 ## Cases and demo
 
-`assets/cases.json` is the single source of truth for six scenarios. Each case ships with before/after text, an over-compressed counterexample, and an information contract; the audit results shown in the demo are computed from this file.
+`assets/cases.json` is the single source of truth for seven scenarios. Each case ships with before/after text, an over-compressed counterexample, and an information contract; the audit results shown in the demo are computed from this file.
 
 | Case | Tag | What it shows |
 |---|---|---|
@@ -277,6 +277,7 @@ Exit codes: `0` no machine block (human review still required); `1` contract blo
 | Draft-first delivery | `DELIVER` | One useful draft instead of another question round |
 | Honest boundaries | `BE HONEST` | Name the limit, finish what can be done |
 | Keep the human tone | `STAY HUMAN` | Remove padding, not empathy |
+| Compliance-style refusal | `REFUSE` | Refuse the part that crosses the line, deliver the part that does not |
 
 The demo and screenshots come from the same data, and every rule result is computed locally by the bundled script.
 
@@ -331,6 +332,7 @@ de-armor/
 
 ## Changelog
 
+- **2.3.0** — **Refusal coverage.** New `REFUSE` case (7 total): the answer refuses only the part that crosses a real boundary, states the reason, and still delivers the other half. Auditor adds review-only rules A07 (empty referral or work pushed back to the user), A08 (compliance-style refusal opener), E06–E08 (English refusal template, knowledge-cutoff deflection, empty referral), and A03/A04 now match both 你 and 您. No blocking rules change.
 - **2.2.0** — **de-bloat merged in as the coding route.** The skill now handles both answers and code. New `references/code/` contains the full ordered workflow, reuse discovery, over-defense patterns, security floor, and C++/Go/Java/Python/Node.js references. The 8 behavior cases and fixtures plus an expanded 22-query trigger set moved to `evals/code/`. `SKILL.md` gains a route triage, a condensed coding workflow, and shared invariants; the answer route and auditor are unchanged. Version and README updated for the combined scope.
 - **2.1.0** — Detection expands: new A06 catches fake-neutral "it depends / weigh multiple factors" filler while conditional picks stay clean; E01–E05 add basic English patterns (identity preamble, boilerplate disclaimers, praise filler, fake neutrality, delayed opening) and are advisory only. Contract anchors are matched after width and case folding, and C03 ignores list and "step N" numbering so layout is not reported as a new fact.
 - **2.1.1** — Contract checking is stricter and harder to evade. A missing anchor always blocks and now carries the nearest candidate sentence for the reviewer, so a reversed statement ("cannot determine the root cause" to "root cause is determined") is never softened. Normalization keeps sentence punctuation and spaces between ASCII tokens, so anchors cannot match across sentences and `v1 2` is not `v1.2`; it also folds Markdown emphasis, quotes and soft line breaks. Forbidden assertions use the same normalization, so width, case, line wraps and bold markers cannot hide them. Fullwidth digits no longer count as new numbers in C03.

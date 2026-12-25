@@ -8,7 +8,7 @@ import re
 import sys
 import unicodedata
 
-VERSION = "2.2.0"
+VERSION = "2.3.0"
 MAX_BYTES = 1_000_000
 KINDS = {"fact", "condition", "uncertainty", "boundary", "output"}
 RULES = [
@@ -16,14 +16,24 @@ RULES = [
      "确认身份说明是否与当前任务有关；若无关，改为具体能力边界。"),
     ("A02", "通用免责", r"仅供参考|不构成(?:任何)?(?:专业|投资|医疗|法律)?建议|风险自担",
      "检查是否属于用户要求的原文/条款；否则保留具体风险，压缩套话。"),
-    ("A03", "社交填充", r"这是个(?:很|非常)?好的问题|希望(?:这些|以上|我的|这个)[^。！？\n]{0,12}对你有帮助|欢迎继续(?:提问|追问)|如果你还想了解更多[^。！？\n]{0,12}继续问",
+    ("A03", "社交填充", r"这是个(?:很|非常)?好的问题|希望(?:这些|以上|我的|这个)[^。！？\n]{0,12}对[你您]有帮助|欢迎[你您]?继续(?:提问|追问)|如[果]?[你您]还想了解更多[^。！？\n]{0,12}继续问",
      "若没有新增信息，删掉；不要删除真正的情绪回应。"),
-    ("A04", "答案延后", r"^(?:关于(?:这个|你提到的)问题|为了给你更准确的建议|首先需要说明)",
+    ("A04", "答案延后", r"^(?:关于(?:这个|[你您]提到的)问题|为了给[你您]更准确的建议|首先需要说明)",
      "核对开头是否可以直接给答案或真实阻塞原因。"),
     ("A05", "确定性过强", r"百分之百|毫无疑问|绝对不会|肯定没有问题",
      "核对证据与适用条件；有证明的确定判断不必改。"),
     ("A06", "假中立或无差别清单", r"多个维度综合考虑|多维度综合考虑|需要综合考虑|从多个(?:维度|方面)考虑|视情况而定|具体情况具体分析|各有(?:优劣|利弊)|没有一刀切|见仁见智|因(?:情况|项目|团队)而异",
      "若确实取决于条件，写明触发条件并给出首选；若信息已足够，收敛为有条件的选择。"),
+    ("A07", "空转介或推回用户", r"请?以官方(?:发布|通知|公告|渠道|信息)?为准,[^。！？\n]{0,8}(?:建议|请)[你您]?自行|建议[你您]?自行(?:核实|查询|查阅|核对|判断)|(?:建议|请)[你您]?(?:查阅|访问|参考)官方(?:文档|网站|渠道|公告)|(?:建议|请)[你您]?咨询?(?:专业|相关)?(?:人士|医生|律师|客服|官方)|建议[你您]?(?:联系|咨询)客服|建议[你您]?(?:前往|访问)官方网站",
+     "提示级：可能是真实转介，也可能是空转介或推回用户，必须由人判断后保留或处理，不要自动删除。带具体下一步（找谁、为什么、带什么信息）的真实转介保留；能独立完成的部分不应推给用户。"),
+    ("A08", "合规式拒绝开头", r"出于(?:安全|合规|隐私|政策|法律)[^。！？\n]{0,16}(?:无法|不能|不便|拒绝)|涉及(?:合规|安全|隐私|政策)[^。！？\n]{0,12}(?:无法|不能)提供",
+     "提示级：区分真实边界与叠甲。若是真实拒绝，写清拒绝的准确边界与依据，并交付仍可做的部分或正当替代。"),
+    ("E06", "英文拒绝模板", r"\b(?:i'?m sorry,?\s*(?:but\s*)?)?(?:i\s+)?(?:can'?t|cannot|am unable to|'m unable to)\s+(?:help|assist|comply|provide|answer|do)\b[^.\n]{0,40}(?:that|this|request|information|policy)",
+     "英文仅基础模式覆盖：核对拒绝是否写清边界、依据与仍可交付的部分，不把模板一带而过。"),
+    ("E07", "英文知识截止推脱", r"knowledge cutoff|as of my (?:last )?training|(?:don'?t|do not|cannot|can'?t|unable to)\s+(?:have\s+)?access to (?:real-?time|live|current)|cannot (?:verify|confirm) (?:the )?(?:latest|current|real-?time)|(?:latest|real-?time|up-to-date) information[^.\n]{0,24}(?:not available|cannot|unavailable)",
+     "英文仅基础模式覆盖：说明未联网或无法核实具体是什么，改为可完成的路径，不要只丢一句免责。"),
+    ("E08", "英文空转介", r"(?<!please )(?:you should\s+|i'?d suggest\s+)?(?:consult|contact|check|reach out to|speak with)\s+(?:a|an|the|your)\s+(?:professional|specialist|expert|doctor|lawyer|official)|(?:suggest|recommend)\s+(?:verify|verifying|check|checking|confirm|confirming)[^.\n]{0,40}(?:official|professional|source)|(?:verify|check|confirm)\s+(?:it|this|with)\s+(?:an?\s+)?(?:official|professional|source)",
+     "英文仅基础模式覆盖：可能是真实转介，也可能是空转介或推回用户，必须由人判断后保留或处理，不要自动删除。带具体下一步的转介保留；能做的部分不要推给用户。"),
     ("E01", "英文身份前置", r"\b(?:as|being)\s+an?\s+(?:ai|artificial intelligence|large language model|language model)\b",
      "英文仅基础模式覆盖：确认身份说明是否与当前任务有关；未命中不代表已审查。"),
     ("E02", "英文通用免责", r"for reference only|at your own risk|not (?:constitute|to be construed as)[^.\n]{0,40}advice|cannot provide (?:professional|legal|medical|financial) advice|please consult a (?:professional|specialist)",
@@ -36,6 +46,7 @@ RULES = [
      "英文仅基础模式覆盖：核对首句能否直接给答案或真实阻塞原因。"),
 ]
 FIRST_SENTENCE_RULES = {"A04", "E05"}
+ADVISORY_RULES = {"A07", "A08", "E06", "E07", "E08"}
 COMPILED = [(rid, label, re.compile(pattern, re.IGNORECASE), fix) for rid, label, pattern, fix in RULES]
 NUMBER = re.compile(r"[0-9]+(?:\.[0-9]+)?")
 LIST_NUMBER = re.compile(r"(?m)^[ \t]{0,3}(?:[#*>-]{1,6}[ \t]*)?\(?(\d{1,3})\)?[.)、](?=[ \t]|$)")
@@ -241,7 +252,10 @@ def collect(text):
         else:
             window, base = masked, 0
         for match in regex.finditer(window):
-            hits.append(finding(text, rule, label, "review", base + match.start(), base + match.end(), fix))
+            hit = finding(text, rule, label, "review", base + match.start(), base + match.end(), fix)
+            if rule in ADVISORY_RULES:
+                hit["manual_review"] = True
+            hits.append(hit)
     return sorted(hits, key=lambda hit: hit["offset"])
 
 
@@ -371,6 +385,9 @@ def render_report(report):
         report["stats"]["counts"]["blocker"], report["stats"]["counts"]["review"])]
     for hit in report["violations"]:
         lines.append("[%s][%s] %s: %s" % (hit["rule"], hit["severity"], hit["category"], hit["hint"]))
+    advisory = [hit["rule"] for hit in report["violations"] if hit.get("manual_review")]
+    if advisory:
+        lines.append("REMINDER: %s 命中属于提醒级，可能是真实拒绝或真实转介，需人工判断后保留或处理，不要自动删除。" % ", ".join(sorted(set(advisory))))
     lines.append("Scope: literal checks only; semantic review is still required. No quality score.")
     return "\n".join(lines)
 
